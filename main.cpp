@@ -2,7 +2,7 @@
 #include <fstream>
 #include <exception>
 #include <string>
-#include <algorithm> // swap
+#include <algorithm> 
 
 class Address {
 public:
@@ -11,7 +11,8 @@ public:
 		street(street),
 		home(home),
 		apart(apart)
-	{}
+	{
+	}
 
 	std::string getFormatAddress() const {
 		std::string finalStr{ "" };
@@ -27,7 +28,7 @@ private:
 	int home{ 0 };
 	int apart{ 0 };
 };
-void sort(Address* addresses[], int size) {	//использовал сортировку вставками
+void sort(Address* addresses[], int size) {	
 
 	for (int i = 1; i < size; i++) {
 		int j = i - 1;
@@ -39,30 +40,44 @@ void sort(Address* addresses[], int size) {	//использовал сорти�
 }
 
 void readAndWrite() {
-	int amountOfAddresses{ 0 };
+	int amountOfAddresses{ 0 }, successCreated{0};		//добавил счетчик succes created
 
 	std::ifstream fileIn("in.txt");
 	if (!fileIn.is_open()) throw std::runtime_error("Не удалось открыть файл для чтения.\n");
 	fileIn >> amountOfAddresses;
-	Address** allAddr = new Address*[amountOfAddresses];
 
-	for (int i = 0; i < amountOfAddresses; ++i) {
-		std::string city{""}, street{ "" };
-		int home{ 0 }, apart{ 0 };
-		fileIn >> city >> street >> home >> apart;
-		allAddr[i] = new Address(city, street, home, apart);
+	Address** allAddr = nullptr;						//объявил заранее, чтобы использовать в блоке трай кэтч + обнулил
+
+	try {												//добавил трай кэтч прямо в области видимости, чтобы в случае выбрасывания исключения не было утечки
+		allAddr = new Address * [amountOfAddresses];
+
+		for (int i = 0; i < amountOfAddresses; ++i) {
+			std::string city{ "" }, street{ "" };
+			int home{ 0 }, apart{ 0 };
+			fileIn >> city >> street >> home >> apart;
+			allAddr[i] = new Address(city, street, home, apart);
+			++successCreated;							//увеличил счетчик
+		}
+
+		sort(allAddr, amountOfAddresses);
+
+		std::ofstream fileOut("out.txt");
+		if (!fileOut.is_open()) throw std::runtime_error("Не удалось открыть файл для записи.\n");
+		fileOut << amountOfAddresses << "\n";
+		for (int i = 0; i < amountOfAddresses; ++i) {
+			fileOut << allAddr[i]->getFormatAddress() << "\n";
+			
+		}
+	}
+	catch (...) {										//удаление в случае выброса исключения
+		for (int i = 0; i < successCreated; ++i) {
+			delete allAddr[i];
+		}
+		delete[] allAddr;
+		throw;
 	}
 
-	sort(allAddr, amountOfAddresses);
-
-	std::ofstream fileOut("out.txt");
-	if (!fileOut.is_open()) throw std::runtime_error("Не удалось открыть файл для записи.\n");
-	fileOut << amountOfAddresses << "\n";
-	for (int i = 0; i < amountOfAddresses; ++i) {
-		fileOut << allAddr[i]->getFormatAddress() << "\n";
-	}
-	
-	for (int i = 0; i < amountOfAddresses; ++i) {
+	for (int i = 0; i < amountOfAddresses; ++i) {		//удаление стандартное после того, как все отработало
 		delete allAddr[i];
 	}
 	delete[] allAddr;
